@@ -24,7 +24,7 @@ import { CommonModule } from '@angular/common';
 import { CarrocelComponent } from '../carrocel/carrocel.component';
 import { firstValueFrom } from 'rxjs';
 import { MachineCardComponent } from '../machine-card/machine-card.component';
-
+import { Router } from '@angular/router';
 
 @Component({
   standalone: true,
@@ -60,6 +60,8 @@ export class MaquinaPagePage implements OnInit {
   stats: StatCard[] = [];
 
   private firebaseService = inject(FirebaseService);
+  private router = inject(Router);
+
   constructor() {
     addIcons({ constructOutline, warningOutline });
   }
@@ -128,6 +130,11 @@ export class MaquinaPagePage implements OnInit {
 
     }
   }
+
+arvorePeca(){
+  this.router.navigate(['/arvore.page']);
+}
+
   toggle(id: string): void {
     this.expandida =
       this.expandida === id

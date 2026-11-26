@@ -45,7 +45,7 @@ export interface TecnicaPreditiva {
 
   icon: string;
 
-  descricao?: string [];
+  descricao?: string[];
 
   unidade?: string;
 
@@ -74,6 +74,30 @@ export interface Peca {
   qtdAtual: number;
 
   unidade: string;
+
+  pontos?: PontoColeta[];
+
+  tipoLubrificante: string;
+
+  lubrificacao?: boolean;
+
+  tipo: string;
+
+  arvore: string;
+
+  codigoFabricante: string;
+
+  dimensoes: string;
+
+  inspecao: string;
+}
+
+export interface PontoColeta {
+  id: string;
+  nome: string;                 // "Mancal lado acionamento", "Carcaça superior"...
+  tecnicaIds: string[];         // quais técnicas usam este ponto
+  descricao?: string;           // dica técnica curta
+  ordem?: number;
 }
 
 /* =====================================================
@@ -124,7 +148,7 @@ export interface Maquina {
 
   horasOperacao?: number;
 
-  ultimaMedicao?: Date |  null;
+  ultimaMedicao?: Date | null;
 
   proximaManutencao?: Date | null;
 
@@ -171,12 +195,19 @@ export interface RotaStop {
 
   concluido: boolean;
 
-  julgamento?: Julgamento;  
+  julgamento?: Julgamento;
 
   tecnicas: string[];
 
+  tecnicasDetalhadas?: RotaStopTecnica[]; // novo (opcional)
+
 }
 
+export interface RotaStopTecnica {
+  tecnicaId: string;
+  pecaId?: string;      // só se o usuário quiser
+  pontoId?: string;     // só se o usuário quiser
+}
 
 export interface Rota {
   id: string;
@@ -195,7 +226,7 @@ export interface Rota {
 
   criadoPor?: string;
 
-abertaEm: Timestamp;
+  abertaEm: Timestamp;
 }
 /* =====================================================
  * EXECUÇÕES
@@ -382,3 +413,134 @@ export interface DashboardData {
 
   alerts: DashboardAlerta[];
 }
+
+export type TipoPeca =
+  | 'Elétrica'
+  | 'Mecânica'
+  | 'Eletroeletrônica'
+  | 'Pneumática'
+  | 'Hidráulica';
+
+export interface PecaCatalogo {
+  nome: string;
+  tipo: TipoPeca;
+
+  /**
+   * Nomes das técnicas preditivas sugeridas.
+   * Deve bater exatamente com TecnicaPreditiva.nome do Firebase
+   * Ex: ['Vibração', 'Temperatura']
+   */
+  tecnicasSugeridas: string[];
+
+  /**
+   * Anomalias mais prováveis para essa peça
+   * (devem existir dentro de TecnicaPreditiva.descricao das técnicas acima)
+   */
+  anomaliasSugeridas?: string[];
+}
+
+export const CATALOGO_PECAS: PecaCatalogo[] = [
+  // ==================== MECÂNICA ====================
+  {
+    nome: 'Mancal',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura'],
+    anomaliasSugeridas: [
+      'Falhas em rolamentos',
+      'Folgas mecânicas',
+      'Temperatura Anormal'
+    ]
+  },
+  {
+    nome: 'Rolamento',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura'],
+    anomaliasSugeridas: [
+      'Falhas em rolamentos',
+      'Temperatura Anormal'
+    ]
+  },
+  {
+    nome: 'Eixo',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração'],
+    anomaliasSugeridas: [
+      'Desalinhamento de eixos',
+      'Desbalanceamento',
+      'Folgas mecânicas'
+    ]
+  },
+  {
+    nome: 'Acoplamento',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura'],
+    anomaliasSugeridas: [
+      'Desalinhamento de eixos',
+      'Desbalanceamento',
+      'Temperatura Anormal'
+    ]
+  },
+  {
+    nome: 'Engrenagem',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração'],
+    anomaliasSugeridas: [
+      'Desgaste de engrenagens',
+      'Folgas mecânicas'
+    ]
+  },
+  {
+    nome: 'Redutor',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura'],
+    anomaliasSugeridas: [
+      'Desgaste de engrenagens',
+      'Falhas em rolamentos',
+      'Temperatura Anormal'
+    ]
+  },
+  {
+    nome: 'Bomba',
+    tipo: 'Mecânica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura'],
+    anomaliasSugeridas: [
+      'Desbalanceamento',
+      'Cavitação',           // se existir na descrição
+      'Falhas em rolamentos',
+      'Temperatura Anormal'
+    ]
+  },
+  {
+    nome: 'Motor',
+    tipo: 'Elétrica',
+    tecnicasSugeridas: ['Vibração', 'Temperatura', 'Corrente'], // ajuste conforme suas técnicas reais
+    anomaliasSugeridas: [
+      'Desbalanceamento',
+      'Desalinhamento de eixos',
+      'Falhas em rolamentos',
+      'Temperatura Anormal'
+    ]
+  },
+
+  // ==================== ELÉTRICA / ELETROELETRÔNICA ====================
+  {
+    nome: 'Contator',
+    tipo: 'Elétrica',
+    tecnicasSugeridas: ['Temperatura'],
+    anomaliasSugeridas: ['Temperatura Anormal']
+  },
+  {
+    nome: 'Inversor de Frequência',
+    tipo: 'Elétrica',
+    tecnicasSugeridas: ['Temperatura'],
+    anomaliasSugeridas: ['Temperatura Anormal']
+  },
+  {
+    nome: 'Sensor Indutivo',
+    tipo: 'Eletroeletrônica',
+    tecnicasSugeridas: ['Sensitiva'],
+    anomaliasSugeridas: []
+  },
+
+  // ... continue o restante das peças no mesmo padrão
+];

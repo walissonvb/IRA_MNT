@@ -233,7 +233,7 @@ ion-content {
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  background: #e7eef1;
+  background: var(--badge-bg);
   color: var(--accent);
 
   &.em_execucao,

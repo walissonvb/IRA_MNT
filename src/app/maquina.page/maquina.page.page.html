@@ -2,54 +2,52 @@
 <app-carrocel [stats]="stats" [carregando]="carregando" [statsCarregados]="statsCarregados">
 </app-carrocel>
 <ion-content>
-
+    <ion-button class="cartao" (click)="arvorePeca()">
+      <ion-icon name="add-outline">CADASTRO </ion-icon>
+    </ion-button>
   <div class="page">
 
     <h1>Máquinas</h1>
 
-    <ul class="lista">
+      <ul class="lista">
 
-      @for (m of maquinas.slice(0,5); track m.id) {
+        @for (m of maquinas.slice(0,5); track m.id) {
 
-      <li>
+        <li>
 
-        <button class="cartao" (click)="toggle(m.id)">
+          <button class="cartao" (click)="toggle(m.id)">
 
-          <div class="cartao-topo">
+            <div class="cartao-topo">
 
-            <div class="cartao-texto">
+              <div class="cartao-texto">
 
-              <strong>
-                {{ m.nome }}
-              </strong>
+                <strong>
+                  {{ m.nome }}
+                </strong>
 
-              <small>
-                {{ m.setor }}
-              </small>
+                <small>
+                  {{ m.setor }}
+                </small>
+
+              </div>
+
+              <ion-icon [name]="expandida === m.id ? 'chevron-up-outline' : 'chevron-down-outline'">
+              </ion-icon>
 
             </div>
 
-            <ion-icon [name]="expandida === m.id ? 'chevron-up-outline' : 'chevron-down-outline'">
-            </ion-icon>
+          </button>
 
-          </div>
+          @if (expandida === m.id) {
 
-        </button>
+          <app-machine-card [maquina]="m" modo="consulta" (editar)="editar($event)" (excluir)="excluir($event)">
+          </app-machine-card> }
 
-        @if (expandida === m.id) {
+        </li>
 
-<app-machine-card
-  [maquina]="m"
-  modo="consulta"
-  (editar)="editar($event)"
-  (excluir)="excluir($event)">
-</app-machine-card>        }
+        }
 
-      </li>
-
-      }
-
-    </ul>
+      </ul>
 
   </div>
 

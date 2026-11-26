@@ -38,4 +38,8 @@ export const routes: Routes = [
     path: 'maquina.page',
     loadComponent: () => import('./maquina.page/maquina.page.page').then( m => m.MaquinaPagePage)
   },
+  {
+    path: 'arvore.page',
+    loadComponent: () => import('./arvorepeca/arvore.page/arvore.page').then( m => m.ArvorePage)
+  },
 ];

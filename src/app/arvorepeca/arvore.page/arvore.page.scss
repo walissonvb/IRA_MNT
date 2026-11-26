@@ -1,0 +1,32 @@
+@use '../../../theme/page';
+.item-padrao {
+  --background: var(--card-bg);
+  --border-radius: var(--radius-btn);
+  --padding-start: 12px;
+
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  margin-bottom: 8px;
+}
+
+.searchbar-padrao {
+  padding: 12px 0 4px;
+  --background: var(--card-bg);
+  --border-radius: var(--radius-btn);
+}
+
+.chip-voltar {
+  margin: 4px 0 16px;
+}
+
+.campo-invalido ion-item,
+.campo-invalido .item-padrao {
+  border-color: var(--crit);
+}
+
+.mensagem-erro {
+  display: block;
+  margin: -2px 0 10px;
+  color: var(--crit);
+  font-size: 13px;
+}
