@@ -315,6 +315,19 @@ getRotas(): Observable<Rota[]> {
   logout() {
     return signOut(this.auth);
   }
+async salvarMaquina(maquina: Maquina) {
+
+  const ref = collection(
+    this.firestore,
+    'maquina'
+  );
+
+  return addDoc(ref, {
+    ...maquina,
+    criadoEm: serverTimestamp(),
+    atualizadoEm: serverTimestamp()
+  });
+}
 
 }
 

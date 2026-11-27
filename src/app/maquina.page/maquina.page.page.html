@@ -1,9 +1,10 @@
-<app-header></app-header>
+<ion-content>
+@if (!cadastroMaquina){
+  <app-header></app-header>
 <app-carrocel [stats]="stats" [carregando]="carregando" [statsCarregados]="statsCarregados">
 </app-carrocel>
-<ion-content>
     <ion-button class="cartao" (click)="arvorePeca()">
-      <ion-icon name="add-outline">CADASTRO </ion-icon>
+      <ion-icon name="add-outline">Peças </ion-icon>
     </ion-button>
   <div class="page">
 
@@ -50,5 +51,80 @@
       </ul>
 
   </div>
+  <ion-button  class="cartao" (click)="cadastroOpen()">
+    <ion-icon name="add-outline">Maquinas</ion-icon>
+  </ion-button>
+}@if (cadastroMaquina){
+ <form [formGroup]="form" (ngSubmit)="enviando()">
+      <p class="kicker">Cadastro de máquina</p>
 
-</ion-content>
+      <div class="campo" [class.invalido]="invalido('nome')">
+        <h2>Nome</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="nome"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('setor')">
+        <h2>Setor</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="setor"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('tag')">
+        <h2>Tag</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="tag"></ion-input>
+        </ion-item>
+      </div>
+
+            <div class="campo" [class.invalido]="invalido('descricao')">
+        <h2>Descrição</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="descricao"></ion-input>
+        </ion-item>
+      </div>
+
+            <div class="campo" [class.invalido]="invalido('local')">
+        <h2>local</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="local"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('fabricante')">
+        <h2>fabricante</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="fabricante"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('modelo')">
+        <h2>modelo</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="modelo"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('patrimonio')">
+        <h2>patrimonio</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="patrimonio"></ion-input>
+        </ion-item>
+      </div>
+
+      <div class="campo" [class.invalido]="invalido('ativa')">
+        <h2>ativa</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="ativa"></ion-input>
+        </ion-item>
+      </div>
+
+      <button type="submit" [disabled]="form.invalid">Cadastrar</button>
+
+    </form>
+  
+
+  }
+  </ion-content>
