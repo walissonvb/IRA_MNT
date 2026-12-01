@@ -1,4 +1,4 @@
-import { Component, OnInit, DestroyRef, inject } from '@angular/core';
+import { Component, OnInit, DestroyRef, inject, ChangeDetectorRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location } from '@angular/common';
 import { CommonModule } from '@angular/common';
@@ -11,7 +11,7 @@ import {
   AbstractControl,
 } from '@angular/forms';
 import { Firestore, doc, serverTimestamp, updateDoc } from '@angular/fire/firestore';
-import { ModalController } from '@ionic/angular';
+import { IonCheckbox, ModalController } from '@ionic/angular';
 import {
   IonButton,
   IonButtons,
@@ -38,7 +38,7 @@ import {
   Peca,
   PecaCatalogo,
   CATALOGO_PECAS,
-  TipoPeca,
+  TecnicaPreditiva
 } from '../../models';
 
 @Component({
@@ -62,6 +62,7 @@ import {
     IonInput,
     IonRadioGroup,
     IonRadio,
+    IonCheckbox,
     IonSelect,
     IonSelectOption,
     IonList,
@@ -90,6 +91,10 @@ export class ArvorePage implements OnInit {
   sugestoes: PecaCatalogo[] = [];
   mostrarSugestoes = false;
   mostrarLubrificante = false;
+
+ tecnicas: TecnicaPreditiva[] = [];
+  selecionadas = new Set<string>()
+  private cdr = inject(ChangeDetectorRef);
 
   /** Lista simples de nomes (para busca rápida) */
   private get listaNomes(): string[] {
@@ -139,7 +144,7 @@ export class ArvorePage implements OnInit {
     arvore: ['', [Validators.required, this.codigoUnico]],
     codigoFabricante: ['', [this.opcional(40), this.codigoUnico]],
     dimensoes: ['', this.opcional(80)],
-    inspecao: ['', Validators.required],
+inspecao: this.fb.nonNullable.control<string[]>([]),
   });
 
   constructor() {
@@ -147,6 +152,7 @@ export class ArvorePage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.carregarTecnicas();
     this.firebaseService
       .getMaquina()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -199,7 +205,7 @@ export class ArvorePage implements OnInit {
       arvore: `${maquina?.tag ?? 'MAQ'}-${String(proxima).padStart(2, '0')}`,
       codigoFabricante: '',
       dimensoes: '',
-      inspecao: '',
+      inspecao: [] 
     });
 
     this.showForm = false;
@@ -260,9 +266,11 @@ export class ArvorePage implements OnInit {
 
     // Tenta preencher a inspeção com a primeira técnica sugerida que faça sentido no seu radio atual
     const inspecaoSugerida = this.mapearInspecao(peca.tecnicasSugeridas);
-    if (inspecaoSugerida && !this.form.get('inspecao')?.value) {
-      this.form.patchValue({ inspecao: inspecaoSugerida });
-    }
+  if (inspecaoSugerida) {
+  this.form.patchValue({
+    inspecao: [inspecaoSugerida]
+  });
+}
 
     this.mostrarSugestoes = false;
     this.sugestoes = [];
@@ -296,54 +304,127 @@ export class ArvorePage implements OnInit {
   }
 
   // ---------- Salvar ----------
-  async enviando(): Promise<void> {
-    this.tentou = true;
-    this.form.markAllAsTouched();
+async enviando(): Promise<void> {
+  console.log('==============================');
+  console.log('INICIO ENVIO');
+  console.log('==============================');
 
-    if (this.salvando) return;
-    if (this.form.invalid || !this.maquinaId) {
-      this.erro = 'Revise os campos marcados.';
-      return;
-    }
+  this.tentou = true;
+  this.form.markAllAsTouched();
 
-    this.salvando = true;
-    this.erro = '';
+  console.log('Form válido?', this.form.valid);
+  console.log('Máquina selecionada?', this.maquinaId);
 
-    const valor = this.form.getRawValue();
-    const maquina = this.maquinas.find((m) => m.id === this.maquinaId);
-
-    const peca: Peca = {
-      id: `pc-${Date.now()}`,
-      nome: valor.nome.trim(),
-      codigo: (valor.codigoFabricante || valor.arvore).trim(),
-      qtdMinima: 0,
-      qtdAtual: 1,
-      unidade: 'un',
-     tipoLubrificante : valor.tipoLubrificante,
-     lubrificacao: valor.lubrificacao,
-      tipo: valor.tipo,
-      arvore: valor.arvore,
-      codigoFabricante: valor.codigoFabricante.trim(),
-      dimensoes: valor.dimensoes.trim(),
-      inspecao: valor.inspecao,
-    };
-
-    try {
-      await updateDoc(doc(this.firestore, 'maquina', this.maquinaId), {
-        pecas: [...(maquina?.pecas ?? []), peca],
-        atualizadoEm: serverTimestamp(),
-      });
-      this.showForm = true;
-      this.tentou = false;
-    } catch (err) {
-      this.erro =
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível cadastrar a peça.';
-    } finally {
-      this.salvando = false;
-    }
+  if (this.salvando) {
+    console.log('Já existe um salvamento em andamento.');
+    return;
   }
+
+  if (this.form.invalid || !this.maquinaId) {
+    console.log('FORM INVÁLIDO');
+    console.log('Erros:', this.form.errors);
+
+    Object.keys(this.form.controls).forEach((campo) => {
+      const controle = this.form.get(campo);
+
+      console.log(`Campo: ${campo}`);
+      console.log('Valor:', controle?.value);
+      console.log('Válido:', controle?.valid);
+      console.log('Erros:', controle?.errors);
+    });
+
+    this.erro = 'Revise os campos marcados.';
+    return;
+  }
+
+  this.salvando = true;
+  this.erro = '';
+
+  const valor = this.form.getRawValue();
+
+  console.log('==============================');
+  console.log('FORM GETRAWVALUE');
+  console.log(valor);
+  console.log('==============================');
+
+  console.log('INSPECAO DO FORM');
+  console.log(valor.inspecao);
+  console.log('É array?', Array.isArray(valor.inspecao));
+
+  const maquina = this.maquinas.find(
+    (m) => m.id === this.maquinaId
+  );
+
+  console.log('MÁQUINA');
+  console.log(maquina);
+
+  const peca: Peca = {
+    id: `pc-${Date.now()}`,
+    nome: valor.nome.trim(),
+    codigo: (valor.codigoFabricante || valor.arvore).trim(),
+    qtdMinima: 0,
+    qtdAtual: 1,
+    unidade: 'un',
+    tipoLubrificante: valor.tipoLubrificante,
+    lubrificacao: valor.lubrificacao,
+    tipo: valor.tipo,
+    arvore: valor.arvore,
+    codigoFabricante: valor.codigoFabricante.trim(),
+    dimensoes: valor.dimensoes.trim(),
+
+    // TROQUE ESTA LINHA SOMENTE PARA TESTE
+    inspecao: valor.inspecao,
+  };
+
+  console.log('==============================');
+  console.log('OBJETO PECA');
+  console.dir(peca, { depth: null });
+  console.log('==============================');
+
+  console.log('PECA INSPECAO');
+  console.log(peca.inspecao);
+  console.log('É array?', Array.isArray(peca.inspecao));
+
+  const dados = {
+    pecas: [...(maquina?.pecas ?? []), peca],
+    atualizadoEm: serverTimestamp(),
+  };
+
+  console.log('==============================');
+  console.log('DADOS FIREBASE');
+  console.dir(dados, { depth: null });
+  console.log('==============================');
+
+  try {
+    console.log('INICIANDO updateDoc');
+
+    await updateDoc(
+      doc(this.firestore, 'maquina', this.maquinaId),
+      dados
+    );
+
+    console.log('✅ SALVO COM SUCESSO');
+
+    this.showForm = true;
+    this.tentou = false;
+
+  } catch (err) {
+
+    console.error('❌ ERRO FIREBASE');
+    console.error(err);
+
+    this.erro =
+      err instanceof Error
+        ? err.message
+        : 'Não foi possível cadastrar a peça.';
+
+  } finally {
+
+    console.log('FINALIZANDO ENVIO');
+
+    this.salvando = false;
+  }
+}
 
   // ---------- Helpers privados ----------
   private pecasAtuais(): Peca[] {
@@ -367,4 +448,40 @@ export class ArvorePage implements OnInit {
 
   return peca?.tipo === 'Mecânica';
 }
+  private carregarTecnicas(): void {
+    this.firebaseService.getTecnicas().subscribe({
+      next: (dados) => {
+        this.tecnicas = (dados ?? [])
+          .filter((t) => t.ativo !== false)
+          .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('[TECNICAS]', err);
+        this.erro = 'Não foi possível carregar as técnicas.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+isTecnicaSelecionada(id: string): boolean {
+  return this.selecionadas.has(id);
+}
+
+toggleTecnica(id: string): void {
+  if (this.selecionadas.has(id)) {
+    this.selecionadas.delete(id);
+  } else {
+    this.selecionadas.add(id);
+  }
+
+  this.selecionadas = new Set(this.selecionadas);
+
+  // atualiza o formulário
+  this.form.patchValue({
+    inspecao: [...this.selecionadas],
+  });
+
+  this.tocar('inspecao');
+}
+
 }

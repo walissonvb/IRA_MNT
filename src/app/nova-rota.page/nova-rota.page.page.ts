@@ -23,7 +23,6 @@ import { FirebaseService } from '../services/firebase.service';
 import {
   TecnicaPreditiva,
   Maquina,
-  Equipe,
   RotaStop,
   Rota,
   RotaStopTecnica,
@@ -37,16 +36,13 @@ import {
   imports: [IonContent, IonButton, IonIcon, FormsModule, AppHeaderComponent],
 })
 export class NovaRotaPagePage implements OnInit {
-  /** 1 = técnicas, 2 = equipe, 3 = equipamentos, 4 = revisar */
+  /** 1 = técnicas, 2 = máquinas, 3 = revisar */
   passo = 1;
 
   tecnicas: TecnicaPreditiva[] = [];
-  equipes: Equipe[] = [];
   maquinas: Maquina[] = [];
 
   selecionadas = new Set<string>();
-
-  equipeId = '';
   ordem: Maquina[] = [];
   nomeRota = '';
   observacoes = '';
@@ -84,7 +80,6 @@ export class NovaRotaPagePage implements OnInit {
 
   ngOnInit(): void {
     this.carregarTecnicas();
-    this.carregarEquipes();
     this.carregarMaquinas();
   }
 
@@ -103,20 +98,6 @@ export class NovaRotaPagePage implements OnInit {
       error: (err) => {
         console.error('[TECNICAS]', err);
         this.erro = 'Não foi possível carregar as técnicas.';
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  private carregarEquipes(): void {
-    this.firebaseService.getEquipes().subscribe({
-      next: (dados) => {
-        this.equipes = (dados ?? []).filter((e) => e.ativa !== false);
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('[EQUIPES]', err);
-        this.erro = 'Não foi possível carregar as equipes.';
         this.cdr.detectChanges();
       },
     });
@@ -146,7 +127,9 @@ export class NovaRotaPagePage implements OnInit {
     } else {
       this.selecionadas.add(id);
     }
+    // nova referência para o template reavaliar [class.selecionado]
     this.selecionadas = new Set(this.selecionadas);
+    this.cdr.detectChanges();
   }
 
   isSelecionada(id: string): boolean {
@@ -154,19 +137,7 @@ export class NovaRotaPagePage implements OnInit {
   }
 
   // --------------------------------------------------
-  // Passo 2 – Equipe
-  // --------------------------------------------------
-
-  selecionarEquipe(id: string): void {
-    this.equipeId = id;
-  }
-
-  nomeEquipe(): string {
-    return this.equipes.find((e) => e.id === this.equipeId)?.nome ?? '—';
-  }
-
-  // --------------------------------------------------
-  // Passo 3 – Máquinas e ordem
+  // Passo 2 – Máquinas e ordem
   // --------------------------------------------------
 
   isMaquinaSelecionada(id: string): boolean {
@@ -177,17 +148,18 @@ export class NovaRotaPagePage implements OnInit {
     const idx = this.ordem.findIndex((x) => x.id === m.id);
 
     if (idx >= 0) {
-      this.ordem.splice(idx, 1);
+      this.ordem = this.ordem.filter((x) => x.id !== m.id);
       delete this.tecnicasPorMaquina[m.id];
       delete this.detalhesPorMaquina[m.id];
     } else {
-      this.ordem.push(m);
-      // herda as técnicas globais da rota
+      this.ordem = [...this.ordem, m];
       this.tecnicasPorMaquina[m.id] = [...this.selecionadas];
       this.detalhesPorMaquina[m.id] = [];
     }
 
-    this.ordem = [...this.ordem];
+    this.tecnicasPorMaquina = { ...this.tecnicasPorMaquina };
+    this.detalhesPorMaquina = { ...this.detalhesPorMaquina };
+    this.cdr.detectChanges();
   }
 
   posicao(m: Maquina): number {
@@ -201,20 +173,19 @@ export class NovaRotaPagePage implements OnInit {
     const arr = [...this.ordem];
     [arr[idx], arr[novo]] = [arr[novo], arr[idx]];
     this.ordem = arr;
+    this.cdr.detectChanges();
   }
 
-  /** Liga/desliga uma técnica específica de uma máquina */
   toggleTecnicaMaquina(maquinaId: string, tecnicaId: string): void {
     if (!this.tecnicasPorMaquina[maquinaId]) {
       this.tecnicasPorMaquina[maquinaId] = [];
     }
 
-    const lista = this.tecnicasPorMaquina[maquinaId];
+    const lista = [...this.tecnicasPorMaquina[maquinaId]];
     const idx = lista.indexOf(tecnicaId);
 
     if (idx >= 0) {
       lista.splice(idx, 1);
-      // remove detalhe da técnica se existir
       this.detalhesPorMaquina[maquinaId] = (
         this.detalhesPorMaquina[maquinaId] ?? []
       ).filter((d) => d.tecnicaId !== tecnicaId);
@@ -222,17 +193,18 @@ export class NovaRotaPagePage implements OnInit {
       lista.push(tecnicaId);
     }
 
-    this.tecnicasPorMaquina = { ...this.tecnicasPorMaquina };
+    this.tecnicasPorMaquina = {
+      ...this.tecnicasPorMaquina,
+      [maquinaId]: lista,
+    };
+    this.detalhesPorMaquina = { ...this.detalhesPorMaquina };
+    this.cdr.detectChanges();
   }
 
   isTecnicaNaMaquina(maquinaId: string, tecnicaId: string): boolean {
     return (this.tecnicasPorMaquina[maquinaId] ?? []).includes(tecnicaId);
   }
 
-  /**
-   * Define (ou limpa) a peça/ponto de uma técnica na máquina.
-   * Peça e ponto são sempre opcionais.
-   */
   definirDetalheTecnica(
     maquinaId: string,
     tecnicaId: string,
@@ -243,7 +215,7 @@ export class NovaRotaPagePage implements OnInit {
       this.detalhesPorMaquina[maquinaId] = [];
     }
 
-    const lista = this.detalhesPorMaquina[maquinaId];
+    const lista = [...(this.detalhesPorMaquina[maquinaId] ?? [])];
     const idx = lista.findIndex((d) => d.tecnicaId === tecnicaId);
 
     const detalhe: RotaStopTecnica = {
@@ -262,7 +234,11 @@ export class NovaRotaPagePage implements OnInit {
       lista.push(detalhe);
     }
 
-    this.detalhesPorMaquina = { ...this.detalhesPorMaquina };
+    this.detalhesPorMaquina = {
+      ...this.detalhesPorMaquina,
+      [maquinaId]: lista,
+    };
+    this.cdr.detectChanges();
   }
 
   getDetalheTecnica(
@@ -280,21 +256,22 @@ export class NovaRotaPagePage implements OnInit {
 
   podeAvancar(): boolean {
     if (this.passo === 1) return this.selecionadas.size > 0;
-    if (this.passo === 2) return !!this.equipeId;
-    if (this.passo === 3) return this.ordem.length > 0;
-    if (this.passo === 4) return this.nomeRota.trim().length > 2;
+    if (this.passo === 2) return this.ordem.length > 0;
+    if (this.passo === 3) return this.nomeRota.trim().length > 2;
     return false;
   }
 
   avancar(): void {
     if (!this.podeAvancar() || this.salvando) return;
 
-    if (this.passo < 4) {
+    if (this.passo < 3) {
       this.passo++;
-      if (this.passo === 4 && !this.nomeRota.trim()) {
+      // ao entrar no passo 3 (revisar), sugere nome se estiver vazio
+      if (this.passo === 3 && !this.nomeRota.trim()) {
         this.nomeRota = this.sugerirNome();
       }
       this.erro = '';
+      this.cdr.detectChanges();
       return;
     }
 
@@ -305,6 +282,7 @@ export class NovaRotaPagePage implements OnInit {
     if (this.passo > 1 && !this.salvando) {
       this.passo--;
       this.erro = '';
+      this.cdr.detectChanges();
     }
   }
 
@@ -326,10 +304,9 @@ export class NovaRotaPagePage implements OnInit {
 
     this.salvando = true;
     this.erro = '';
+    this.cdr.detectChanges();
 
     try {
-      const equipe = this.equipes.find((e) => e.id === this.equipeId);
-
       const stops: RotaStop[] = this.ordem.map((m, index) => {
         const tecnicasDaMaquina =
           this.tecnicasPorMaquina[m.id] ?? [...this.selecionadas];
@@ -350,8 +327,6 @@ export class NovaRotaPagePage implements OnInit {
 
       const payload: Partial<Rota> = {
         nome: this.nomeRota.trim(),
-        equipeId: this.equipeId,
-        equipeNome: equipe?.nome,
         tecnicas: [...this.selecionadas],
         status: 'planejada',
         stops,

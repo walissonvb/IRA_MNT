@@ -82,3 +82,14 @@
     margin: 0 0 4px;
   }
 }
+.chip.selecionado,
+.cartao.selecionado {
+  background: #1f4e5f;
+  color: #f7f4ee;
+  border-color: #1f4e5f;
+}
+
+.chip.selecionado ion-icon,
+.cartao.selecionado ion-icon {
+  color: #f7f4ee;
+}

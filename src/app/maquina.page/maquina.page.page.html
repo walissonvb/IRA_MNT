@@ -1,130 +1,140 @@
-<ion-content>
-@if (!cadastroMaquina){
-  <app-header></app-header>
-<app-carrocel [stats]="stats" [carregando]="carregando" [statsCarregados]="statsCarregados">
-</app-carrocel>
-    <ion-button class="cartao" (click)="arvorePeca()">
-      <ion-icon name="add-outline">Peças </ion-icon>
-    </ion-button>
-  <div class="page">
+<ion-content [fullscreen]="true">
 
-    <h1>Máquinas</h1>
+  @if (!cadastroMaquina) {
 
-      <ul class="lista">
+    <app-header></app-header>
 
-        @for (m of maquinas.slice(0,5); track m.id) {
+    <div class="page">
+      <p class="kicker">Equipamentos</p>
+      <h1 class="titulo">Máquinas</h1>
+      <p class="subtitulo">
+        Consulte os equipamentos e abra o card para ver detalhes.
+      </p>
 
-        <li>
+      <app-carrocel
+        [stats]="stats"
+        [carregando]="carregando"
+        [statsCarregados]="statsCarregados">
+      </app-carrocel>
 
-          <button class="cartao" (click)="toggle(m.id)">
-
-            <div class="cartao-topo">
-
-              <div class="cartao-texto">
-
-                <strong>
-                  {{ m.nome }}
-                </strong>
-
-                <small>
-                  {{ m.setor }}
-                </small>
-
-              </div>
-
-              <ion-icon [name]="expandida === m.id ? 'chevron-up-outline' : 'chevron-down-outline'">
-              </ion-icon>
-
-            </div>
-
-          </button>
-
-          @if (expandida === m.id) {
-
-          <app-machine-card [maquina]="m" modo="consulta" (editar)="editar($event)" (excluir)="excluir($event)">
-          </app-machine-card> }
-
-        </li>
-
-        }
-
-      </ul>
-
-  </div>
-  <ion-button  class="cartao" (click)="cadastroOpen()">
-    <ion-icon name="add-outline">Maquinas</ion-icon>
-  </ion-button>
-}@if (cadastroMaquina){
- <form [formGroup]="form" (ngSubmit)="enviando()">
-      <p class="kicker">Cadastro de máquina</p>
-
-      <div class="campo" [class.invalido]="invalido('nome')">
-        <h2>Nome</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="nome"></ion-input>
-        </ion-item>
+      <div class="acoes">
+        <ion-button class="btn-primario" (click)="cadastroOpen()">
+          <ion-icon name="add-outline" slot="start"></ion-icon>
+          Nova máquina
+        </ion-button>
+        <ion-button class="btn-secundario" fill="outline" (click)="arvorePeca()">
+          <ion-icon name="git-network-outline" slot="start"></ion-icon>
+          Peças
+        </ion-button>
       </div>
 
-      <div class="campo" [class.invalido]="invalido('setor')">
-        <h2>Setor</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="setor"></ion-input>
-        </ion-item>
-      </div>
+      <section class="bloco">
+        <h2 class="secao">Lista</h2>
+        <ul class="lista">
+          @for (m of maquinas.slice(0, 5); track m.id) {
+            <li>
+              <button type="button" class="cartao" [class.selecionado]="expandida === m.id" (click)="toggle(m.id)">
+                <div class="cartao-topo">
+                  <div class="cartao-texto">
+                    <strong>{{ m.nome }}</strong>
+                    <small>{{ m.setor }}</small>
+                  </div>
+                  <ion-icon
+                    [name]="expandida === m.id ? 'chevron-up-outline' : 'chevron-down-outline'">
+                  </ion-icon>
+                </div>
+              </button>
 
-      <div class="campo" [class.invalido]="invalido('tag')">
-        <h2>Tag</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="tag"></ion-input>
-        </ion-item>
-      </div>
-
-            <div class="campo" [class.invalido]="invalido('descricao')">
-        <h2>Descrição</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="descricao"></ion-input>
-        </ion-item>
-      </div>
-
-            <div class="campo" [class.invalido]="invalido('local')">
-        <h2>local</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="local"></ion-input>
-        </ion-item>
-      </div>
-
-      <div class="campo" [class.invalido]="invalido('fabricante')">
-        <h2>fabricante</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="fabricante"></ion-input>
-        </ion-item>
-      </div>
-
-      <div class="campo" [class.invalido]="invalido('modelo')">
-        <h2>modelo</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="modelo"></ion-input>
-        </ion-item>
-      </div>
-
-      <div class="campo" [class.invalido]="invalido('patrimonio')">
-        <h2>patrimonio</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="patrimonio"></ion-input>
-        </ion-item>
-      </div>
-
-      <div class="campo" [class.invalido]="invalido('ativa')">
-        <h2>ativa</h2>
-        <ion-item lines="none">
-          <ion-input formControlName="ativa"></ion-input>
-        </ion-item>
-      </div>
-
-      <button type="submit" [disabled]="form.invalid">Cadastrar</button>
-
-    </form>
-  
+              @if (expandida === m.id) {
+                <app-machine-card
+                  [maquina]="m"
+                  modo="consulta"
+                  (editar)="editar($event)"
+                  (excluir)="excluir($event)">
+                </app-machine-card>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
 
   }
-  </ion-content>
+
+  @if (cadastroMaquina) {
+
+    <div class="page">
+      <p class="kicker">Cadastro</p>
+      <h1 class="titulo">Nova máquina</h1>
+      <p class="subtitulo">
+        Preencha os dados do equipamento.
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="enviando()">
+        <section class="bloco">
+          <h2 class="secao">Identificação</h2>
+
+          <div class="campo" [class.invalido]="invalido('nome')">
+            <label for="nome">Nome</label>
+            <input id="nome" type="text" formControlName="nome" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('setor')">
+            <label for="setor">Setor</label>
+            <input id="setor" type="text" formControlName="setor" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('tag')">
+            <label for="tag">Tag</label>
+            <input id="tag" type="text" formControlName="tag" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('descricao')">
+            <label for="descricao">Descrição</label>
+            <input id="descricao" type="text" formControlName="descricao" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('local')">
+            <label for="local">Local</label>
+            <input id="local" type="text" formControlName="local" />
+          </div>
+        </section>
+
+        <section class="bloco">
+          <h2 class="secao">Dados técnicos</h2>
+
+          <div class="campo" [class.invalido]="invalido('fabricante')">
+            <label for="fabricante">Fabricante</label>
+            <input id="fabricante" type="text" formControlName="fabricante" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('modelo')">
+            <label for="modelo">Modelo</label>
+            <input id="modelo" type="text" formControlName="modelo" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('patrimonio')">
+            <label for="patrimonio">Patrimônio</label>
+            <input id="patrimonio" type="text" formControlName="patrimonio" />
+          </div>
+
+          <div class="campo" [class.invalido]="invalido('ativa')">
+            <label for="ativa">Ativa</label>
+            <input id="ativa" type="text" formControlName="ativa" />
+          </div>
+        </section>
+
+        <div class="acoes">
+          <ion-button class="btn-secundario" fill="outline" type="button" (click)="cadastroMaquina = false">
+            Voltar
+          </ion-button>
+          <ion-button class="btn-primario" type="submit" [disabled]="form.invalid">
+            Cadastrar
+          </ion-button>
+        </div>
+      </form>
+    </div>
+
+  }
+
+</ion-content>

@@ -89,7 +89,7 @@ export interface Peca {
 
   dimensoes: string;
 
-  inspecao: string;
+  inspecao?: string[];
 }
 
 export interface PontoColeta {

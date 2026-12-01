@@ -21,12 +21,8 @@
       <h1 class="titulo">Qual máquina?</h1>
       <p class="subtitulo">Escolha a máquina. A peça entra no cadastro dela.</p>
 
-      <ion-searchbar
-        *ngIf="mostrarBusca"
-        placeholder="Tag, nome ou setor"
-        [debounce]="150"
-        (ionInput)="termo = $any($event).detail?.value || ''"
-      ></ion-searchbar>
+      <ion-searchbar *ngIf="mostrarBusca" placeholder="Tag, nome ou setor" [debounce]="150"
+        (ionInput)="termo = $any($event).detail?.value || ''"></ion-searchbar>
 
       <div class="vazio" *ngIf="carregando">Carregando máquinas.</div>
       <div class="vazio" *ngIf="!carregando && visiveis.length === 0">
@@ -35,12 +31,7 @@
       </div>
 
       <div class="lista" *ngIf="!carregando">
-        <button
-          type="button"
-          class="cartao"
-          *ngFor="let c of visiveis"
-          (click)="toggleForm(c.id, c.nome)"
-        >
+        <button type="button" class="cartao" *ngFor="let c of visiveis" (click)="toggleForm(c.id, c.nome)">
           <span class="cartao-topo">
             <span class="cartao-texto">
               <strong>{{ c.nome }}</strong>
@@ -67,70 +58,59 @@
         <h2>Peça</h2>
         <p class="hint">Digite o início do nome ou abra a lista.</p>
         <ion-item lines="none">
-          <ion-input
-            formControlName="nome"
-            placeholder="Ex.: Mancal, Motor, Rolamento"
-            (ionInput)="filtrarNomes($event)"
-            (ionBlur)="tocar('nome')"
-          ></ion-input>
+          <ion-input formControlName="nome" placeholder="Ex.: Mancal, Motor, Rolamento"
+            (ionInput)="filtrarNomes($event)" (ionBlur)="tocar('nome')"></ion-input>
           <ion-button fill="clear" slot="end" (click)="abrirListaCompleta()" aria-label="Abrir lista">
             <ion-icon name="chevron-down-outline"></ion-icon>
           </ion-button>
         </ion-item>
 
         @if (mostrarSugestoes && sugestoes.length > 0) {
-          <ion-list class="sugestoes" lines="none">
-            @for (item of sugestoes; track item.nome) {
-              <ion-item button detail="false" (click)="selecionarNome(item)">
-                <div class="sugestao">
-                  <strong>{{ item.nome }}</strong>
-                  <small>{{ item.tipo }} · {{ item.tecnicasSugeridas.join(' · ') }}</small>
-                </div>
-              </ion-item>
-            }
-          </ion-list>
+        <ion-list class="sugestoes" lines="none">
+          @for (item of sugestoes; track item.nome) {
+          <ion-item button detail="false" (click)="selecionarNome(item)">
+            <div class="sugestao">
+              <strong>{{ item.nome }}</strong>
+              <small>{{ item.tipo }} · {{ item.tecnicasSugeridas.join(' · ') }}</small>
+            </div>
+          </ion-item>
+          }
+        </ion-list>
         } @else if (mostrarSugestoes && sugestoes.length === 0) {
-          <p class="hint">Nenhuma peça no catálogo. Você pode cadastrar esse nome mesmo assim.</p>
+        <p class="hint">Nenhuma peça no catálogo. Você pode cadastrar esse nome mesmo assim.</p>
         }
 
         <small class="msg" *ngIf="mensagem('nome')">{{ mensagem('nome') }}</small>
       </div>
 
       @if (pecaMecanica) {
-        <div class="campo">
-          <h2>Peça lubrificada</h2>
-          <ion-radio-group (ionChange)="mostrarLubrificante = true">
-            <ion-item lines="none">
-              <ion-radio value="lubrificante" labelPlacement="end">Lubrificada</ion-radio>
-            </ion-item>
-          </ion-radio-group>
+      <div class="campo">
+        <h2>Peça lubrificada</h2>
+        <ion-radio-group (ionChange)="mostrarLubrificante = true">
+          <ion-item lines="none">
+            <ion-radio value="lubrificante" labelPlacement="end">Lubrificada</ion-radio>
+          </ion-item>
+        </ion-radio-group>
 
-          @if (mostrarLubrificante) {
-            <h2>Escolha o lubrificante</h2>
-            <ion-item lines="none">
-              <ion-input
-                formControlName="tipoLubrificante"
-                placeholder="Ex.: Óleo 68"
-                (ionBlur)="tocar('tipoLubrificante')"
-              ></ion-input>
-            </ion-item>
-            <small class="msg" *ngIf="mensagem('tipoLubrificante')">
-              {{ mensagem('tipoLubrificante') }}
-            </small>
-          }
-        </div>
+        @if (mostrarLubrificante) {
+        <h2>Escolha o lubrificante</h2>
+        <ion-item lines="none">
+          <ion-input formControlName="tipoLubrificante" placeholder="Ex.: Óleo 68"
+            (ionBlur)="tocar('tipoLubrificante')"></ion-input>
+        </ion-item>
+        <small class="msg" *ngIf="mensagem('tipoLubrificante')">
+          {{ mensagem('tipoLubrificante') }}
+        </small>
+        }
+      </div>
       }
 
       <div class="campo" [class.invalido]="invalido('tipo')">
         <h2>Tipo</h2>
         <p class="hint">Preenchido ao escolher a peça. Você pode corrigir.</p>
         <ion-item lines="none">
-          <ion-select
-            formControlName="tipo"
-            interface="popover"
-            placeholder="Escolha o tipo"
-            (ionChange)="tocar('tipo')"
-          >
+          <ion-select formControlName="tipo" interface="popover" placeholder="Escolha o tipo"
+            (ionChange)="tocar('tipo')">
             <ion-select-option value="Elétrica">Elétrica</ion-select-option>
             <ion-select-option value="Mecânica">Mecânica</ion-select-option>
             <ion-select-option value="Eletroeletrônica">Eletroeletrônica</ion-select-option>
@@ -144,20 +124,13 @@
       <div class="campo" [class.invalido]="invalido('inspecao')">
         <h2>Modo de inspeção</h2>
         <p class="hint">Sugerido pela peça. Termografia = Temperatura.</p>
-        <ion-radio-group formControlName="inspecao" (ionChange)="tocar('inspecao')">
-          <ion-item lines="none">
-            <ion-radio value="Sensitiva" labelPlacement="end">Sensitiva</ion-radio>
-          </ion-item>
-          <ion-item lines="none">
-            <ion-radio value="Temperatura" labelPlacement="end">Temperatura</ion-radio>
-          </ion-item>
-          <ion-item lines="none">
-            <ion-radio value="Vibração" labelPlacement="end">Vibração</ion-radio>
-          </ion-item>
-          <ion-item lines="none">
-            <ion-radio value="Espessura" labelPlacement="end">Espessura</ion-radio>
-          </ion-item>
-        </ion-radio-group>
+        @for (t of tecnicas; track t.id) {
+        <ion-item lines="none">
+          <ion-checkbox [checked]="isTecnicaSelecionada(t.id)" (ionChange)="toggleTecnica(t.id)">
+            {{ t.nome }}
+          </ion-checkbox>
+        </ion-item>
+        }
         <small class="msg" *ngIf="mensagem('inspecao')">{{ mensagem('inspecao') }}</small>
       </div>
 
@@ -175,11 +148,8 @@
         <div class="campo" [class.invalido]="invalido('codigoFabricante')">
           <h2>Código fabricante</h2>
           <ion-item lines="none">
-            <ion-input
-              formControlName="codigoFabricante"
-              placeholder="Ex.: SKF 6310"
-              (ionBlur)="tocar('codigoFabricante')"
-            ></ion-input>
+            <ion-input formControlName="codigoFabricante" placeholder="Ex.: SKF 6310"
+              (ionBlur)="tocar('codigoFabricante')"></ion-input>
           </ion-item>
           <small class="msg" *ngIf="mensagem('codigoFabricante')">{{ mensagem('codigoFabricante') }}</small>
         </div>
@@ -187,18 +157,15 @@
         <div class="campo" [class.invalido]="invalido('dimensoes')">
           <h2>Dimensões</h2>
           <ion-item lines="none">
-            <ion-input
-              formControlName="dimensoes"
-              placeholder="Ex.: Ø 50 mm"
-              (ionBlur)="tocar('dimensoes')"
-            ></ion-input>
+            <ion-input formControlName="dimensoes" placeholder="Ex.: Ø 50 mm"
+              (ionBlur)="tocar('dimensoes')"></ion-input>
           </ion-item>
           <small class="msg" *ngIf="mensagem('dimensoes')">{{ mensagem('dimensoes') }}</small>
         </div>
       </details>
 
-      <ion-button class="btn-primario" expand="block" type="submit" [disabled]="salvando">
-        {{ salvando ? 'Salvando…' : 'Cadastrar peça' }}
+      <ion-button class="btn-secundario" expand="block" type="submit" [disabled]="salvando">
+        Cadastrar peça
       </ion-button>
     </form>
   </div>

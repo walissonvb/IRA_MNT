@@ -13,11 +13,13 @@ import {
   IonButton,
   IonItem,
   IonInput,
+  IonSpinner,
+
 
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  constructOutline, warningOutline, addOutline } from 'ionicons/icons';
+  constructOutline, warningOutline, addOutline, gitNetworkOutline, chevronBackOutline } from 'ionicons/icons';
 import { AppHeaderComponent } from '../app-header/app-header.component';
 import { Maquina, StatCard } from '../models';
 import { FirebaseService } from '../services/firebase.service';
@@ -39,6 +41,8 @@ import { FormsModule,
   templateUrl: './maquina.page.page.html',
   styleUrls: ['./maquina.page.page.scss'],
   imports: [
+
+    IonSpinner,
     IonInput,
     IonItem,
     ReactiveFormsModule,
@@ -92,7 +96,7 @@ export class MaquinaPagePage implements OnInit {
 
 
   constructor() {
-    addIcons({addOutline,constructOutline,warningOutline});
+    addIcons({addOutline,gitNetworkOutline,chevronBackOutline,constructOutline,warningOutline});
   }
 
   ngOnInit(): void {
@@ -259,5 +263,7 @@ await this.firebaseService.salvarMaquina(maquina);
   }
 
 }  
-  
+  cadastroClose(){
+    
+  }
 }
