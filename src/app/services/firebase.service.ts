@@ -247,6 +247,73 @@ getRotas(): Observable<Rota[]> {
 
   }
 
+  async salvarPonto(payload: {
+  execucaoId?: string;
+  rotaId: string;
+  rotaNome: string;
+  equipeId?: string;
+  equipeNome?: string;
+  percentual?: number;
+  maquinaId: string;
+  maquinaTag: string;
+  maquinaNome: string;
+  itens: Array<{
+    pecaId?: string;
+    pecaNome?: string;
+    pontoId?: string;
+    pontoNome?: string;
+    tecnicaId: string;
+    tecnicaNome: string;
+    campoPrincipal: string;
+    unidade?: string;
+    valor: number;
+    anomalias: string[];
+    julgamento: 'normal' | 'atencao' | 'critico';
+  }>;
+}): Promise<string> {
+
+  let execucaoId = payload.execucaoId ?? '';
+
+  if (!execucaoId) {
+    const ref = await addDoc(collection(this.firestore, 'execucoes'), {
+      rotaId: payload.rotaId,
+      rotaNome: payload.rotaNome,
+      equipeId: payload.equipeId ?? '',
+      equipeNome: payload.equipeNome ?? '',
+      status: 'em_execucao',
+      iniciadoEm: serverTimestamp(),
+      percentualConcluido: payload.percentual ?? 0,
+    });
+    execucaoId = ref.id;
+  }
+
+  const leituras = collection(this.firestore, 'leituras');
+
+  for (const item of payload.itens) {
+    await addDoc(leituras, {
+      execucaoId,
+      rotaId: payload.rotaId,
+      maquinaId: payload.maquinaId,
+      maquinaTag: payload.maquinaTag,
+      maquinaNome: payload.maquinaNome,
+      pecaId: item.pecaId ?? null,
+      pecaNome: item.pecaNome ?? null,
+      pontoId: item.pontoId ?? null,
+      pontoNome: item.pontoNome ?? null,
+      tecnicaId: item.tecnicaId,
+      tecnicaNome: item.tecnicaNome,
+      campoPrincipal: item.campoPrincipal,
+      unidade: item.unidade ?? null,
+      valor: item.valor,
+      anomalias: item.anomalias ?? [],
+      julgamento: item.julgamento,
+      dataHora: serverTimestamp(),
+    });
+  }
+
+  return execucaoId;
+}
+
   private async salvarMensagem(
 
     mensagem: string,

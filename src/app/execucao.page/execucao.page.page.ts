@@ -1,158 +1,76 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { KeyValuePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import {
-  IonContent,
-  IonButton,
-  IonIcon,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-  IonHeader,
-} from '@ionic/angular';
-import { AppHeaderComponent } from '../app-header/app-header.component';
-import { Rota, RotaStop, TecnicaPreditiva } from '../models/index';
+import { IonContent, IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  checkmarkCircleOutline,
-  playOutline,
-  documentTextOutline,
-  chevronForwardOutline,
-} from 'ionicons/icons';
+import { checkmarkCircleOutline, playOutline, documentTextOutline } from 'ionicons/icons';
+import { addDoc, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { AppHeaderComponent } from '../app-header/app-header.component';
+import { MachineCardComponent, LinhaExecucao } from '../machine-card/machine-card.component';
 import { FirebaseService } from '../services/firebase.service';
-import { inject } from '@angular/core';
+import { Maquina, Rota, RotaStop, TecnicaPreditiva } from '../models';
 
 @Component({
   selector: 'app-execucao.page',
+  standalone: true,
   templateUrl: './execucao.page.page.html',
   styleUrls: ['./execucao.page.page.scss'],
   imports: [
-    IonContent,
-    IonButton,
-    IonIcon,
-    IonSpinner,
-    FormsModule,
-    KeyValuePipe,
-    RouterLink,
-    AppHeaderComponent,
-    IonTitle,
-    IonToolbar,
-    IonHeader,
-
-  ]
+    IonContent, IonButton, IonIcon, IonSpinner, RouterLink,
+    AppHeaderComponent, MachineCardComponent,
+  ],
 })
 export class ExecucaoPagePage implements OnInit {
-  anomaliasEncontradas:
-    Record<string, string[]> = {};
-
-  observacoesTecnica:
-    Record<string, string> = {};
-
   rota: Rota | null = null;
-  tecnicas: TecnicaPreditiva[] = [];
+  catalogo: TecnicaPreditiva[] = [];
   carregando = true;
   erro = '';
-
-  /** Índice do stop em edição (null = lista) */
-  editando: number | null = null;
-
-  /** Valores do formulário de leitura */
-  leituras: Record<string, any> = {};
-
   salvando = false;
+  editando: number | null = null;
+  maquinaAtual: Maquina | null = null;
+  tecnicasDoPonto: TecnicaPreditiva[] = [];
+  valores: Record<string, number> = {};
+  anomalias: Record<string, string[]> = {};
+  execucaoId = '';
+
   private cdr = inject(ChangeDetectorRef);
   private firebase = inject(FirebaseService);
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-  ) {
-    addIcons({
-      checkmarkCircleOutline,
-      playOutline,
-      documentTextOutline,
-      chevronForwardOutline,
-    });
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+
+  constructor() {
+    addIcons({ checkmarkCircleOutline, playOutline, documentTextOutline });
   }
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id =
+      this.route.snapshot.paramMap.get('id') ||
+      this.route.snapshot.queryParamMap.get('id');
+
+    this.firebase.getTecnicas().subscribe({
+      next: (lista) => {
+        this.catalogo = lista ?? [];
+        this.cdr.detectChanges();
+      },
+    });
+
     if (!id) {
       this.erro = 'Rota não informada.';
       this.carregando = false;
       return;
     }
-    this.carregar(id);
+    void this.carregar(id);
   }
 
-  isAnomaliaSelecionada(
-    tecnicaId: string,
-    anomalia: string
-  ): boolean {
-
-    return (
-      this.anomaliasEncontradas[
-      tecnicaId
-      ] || []
-    ).includes(anomalia);
-
-  }
-
-  toggleAnomalia(
-    tecnicaId: string,
-    anomalia: string
-  ): void {
-
-    this.anomaliasEncontradas[
-      tecnicaId
-    ] ??= [];
-
-    const lista =
-      this.anomaliasEncontradas[
-      tecnicaId
-      ];
-
-    const idx =
-      lista.indexOf(anomalia);
-
-    if (idx >= 0) {
-
-      lista.splice(idx, 1);
-
-    } else {
-
-      lista.push(anomalia);
-
-    }
-
-  }
   async carregar(id: string): Promise<void> {
-
     this.carregando = true;
-
+    this.erro = '';
     try {
-
       this.rota = await this.firebase.getRota(id);
-
-      console.log('[EXECUCAO] rota:', this.rota);
-
-      if (!this.rota) {
-        this.erro = 'Rota não encontrada.';
-        return;
-      }
-
-
-    } catch (erro) {
-
-      console.error(
-        '[EXECUCAO] erro carregar rota',
-        erro
-      );
-
+      if (!this.rota) this.erro = 'Rota não encontrada.';
+    } catch (e) {
+      console.error('[EXECUCAO]', e);
       this.erro = 'Erro ao carregar rota';
-
     } finally {
-
       this.carregando = false;
       this.cdr.detectChanges();
     }
@@ -167,127 +85,6 @@ export class ExecucaoPagePage implements OnInit {
     return Math.round((this.doneCount() / this.rota.stops.length) * 100);
   }
 
-  abrirStop(ordem: number): void {
-
-    if (!this.rota) {
-      return;
-    }
-
-    const stop =
-      this.rota.stops.find(
-        s => s.ordem === ordem
-      );
-
-    if (!stop) {
-      return;
-    }
-
-    this.editando = ordem;
-
-    this.leituras = {};
-
-    this.anomaliasEncontradas = {};
-
-
-  }
-  fecharStop(): void {
-    this.editando = null;
-  }
-
-  stopAtual(): RotaStop | undefined {
-    if (this.editando == null || !this.rota) return undefined;
-    return this.rota.stops.find((s) => s.ordem === this.editando);
-  }
-
-  async salvarLeitura(): Promise<void> {
-
-    if (
-      !this.rota ||
-      this.editando == null ||
-      this.salvando
-    ) {
-      return;
-    }
-
-    this.salvando = true;
-
-    try {
-
-      const stop = this.stopAtual();
-
-      if (!stop) {
-        return;
-      }
-
-      const payload = {
-
-        rotaId: this.rota.id,
-
-        maquinaId: stop.maquinaId,
-
-        maquinaNome: stop.nome,
-
-        leituras: this.leituras,
-
-        anomaliasEncontradas:
-          this.anomaliasEncontradas
-
-      };
-
-      console.log(
-        '[LEITURA]',
-        payload
-      );
-
-      this.editando = null;
-
-    } finally {
-
-      this.salvando = false;
-
-    }
-
-  }  /** Continua a partir do próximo não concluído após o atual, ou o primeiro pendente */
-  proximoPendente(): void {
-    if (!this.rota) return;
-    const atual = this.editando ?? 0;
-    const prox = this.rota.stops.find(
-      (s) => !s.concluido && s.ordem > atual,
-    ) || this.rota.stops.find((s) => !s.concluido);
-
-    if (prox) {
-      this.abrirStop(prox.ordem);
-    } else {
-      this.editando = null;
-    }
-  }
-
-  async salvarEProximo(): Promise<void> {
-    const ordemAntes = this.editando;
-    await this.salvarLeitura();
-    if (ordemAntes != null && this.rota) {
-      const prox =
-        this.rota.stops.find((s) => !s.concluido && s.ordem > ordemAntes) ||
-        this.rota.stops.find((s) => !s.concluido);
-      if (prox) this.abrirStop(prox.ordem);
-    }
-  }
-
-  gerarRelatorio(): void {
-
-    if (!this.rota) {
-      return;
-    }
-
-    void this.router.navigate([
-      '/ordens'
-    ], {
-      queryParams: {
-        rotaId: this.rota.id
-      }
-    });
-
-  }
   rotuloStatus(s: string): string {
     const map: Record<string, string> = {
       planejada: 'Planejada',
@@ -295,5 +92,122 @@ export class ExecucaoPagePage implements OnInit {
       concluida: 'Concluída',
     };
     return map[s] || s;
+  }
+
+  nomeTecnica(id: string): string {
+    return this.catalogo.find((t) => t.id === id || t.nome === id)?.nome || id;
+  }
+
+  nomesTecnicas(ids: string[] | undefined): string {
+    if (!ids?.length) return 'Sem técnicas';
+    return ids.map((id) => this.nomeTecnica(id)).join(' · ');
+  }
+
+  async abrirStop(ordem: number): Promise<void> {
+    if (!this.rota) return;
+    const stop = this.rota.stops.find((s) => s.ordem === ordem);
+    if (!stop) return;
+    this.editando = ordem;
+    this.valores = {};
+    this.anomalias = {};
+    this.tecnicasDoPonto = this.resolverTecnicas(stop);
+    this.maquinaAtual = await this.carregarMaquina(stop);
+    this.cdr.detectChanges();
+  }
+
+  fecharStop(): void {
+    this.editando = null;
+    this.maquinaAtual = null;
+    this.tecnicasDoPonto = [];
+    this.cdr.detectChanges();
+  }
+
+async salvarPonto(linhas: LinhaExecucao[]): Promise<void> {
+  if (!this.rota || !this.maquinaAtual || this.salvando) return;
+
+  const stop = this.rota.stops.find((s) => s.ordem === this.editando);
+  if (!stop) return;
+
+  this.salvando = true;
+  this.cdr.detectChanges();
+
+  try {
+    this.execucaoId = await this.firebase.salvarPonto({
+      execucaoId: this.execucaoId || undefined,
+      rotaId: this.rota.id,
+      rotaNome: this.rota.nome,
+      equipeId: this.rota.equipeId,
+      equipeNome: this.rota.equipeNome,
+      percentual: this.progresso(),
+      maquinaId: this.maquinaAtual.id,
+      maquinaTag: this.maquinaAtual.tag,
+      maquinaNome: this.maquinaAtual.nome,
+      itens: linhas.map((linha) => {
+        const campo = linha.tecnica.campoPrincipal;
+        const anomalias = this.anomalias[linha.chave] ?? [];
+        return {
+          pecaId: linha.peca?.id,
+          pecaNome: linha.peca?.nome,
+          pontoId: linha.ponto?.id,
+          pontoNome: linha.ponto?.nome,
+          tecnicaId: linha.tecnica.id,
+          tecnicaNome: linha.tecnica.nome,
+          campoPrincipal: Array.isArray(campo) ? String(campo[0] ?? '') : String(campo ?? ''),
+          unidade: linha.tecnica.unidade,
+          valor: this.valores[linha.chave] ?? 0,
+          anomalias,
+          julgamento: this.julgar(anomalias),
+        };
+      }),
+    });
+
+    stop.concluido = true;
+    const ordem = stop.ordem;
+    this.fecharStop();
+
+    const prox =
+      this.rota.stops.find((s) => !s.concluido && s.ordem > ordem) ||
+      this.rota.stops.find((s) => !s.concluido);
+
+    if (prox) await this.abrirStop(prox.ordem);
+  } catch (e) {
+    console.error('[LEITURA]', e);
+    this.erro = 'Erro ao salvar a coleta.';
+  } finally {
+    this.salvando = false;
+    this.cdr.detectChanges();
+  }
+}
+  gerarRelatorio(): void {
+    if (!this.rota) return;
+    void this.router.navigate(['/ordens'], { queryParams: { rotaId: this.rota.id } });
+  }
+
+  private resolverTecnicas(stop: RotaStop): TecnicaPreditiva[] {
+    return (stop.tecnicas ?? [])
+      .map((id) => this.catalogo.find((t) => t.id === id || t.nome === id))
+      .filter((t): t is TecnicaPreditiva => !!t);
+  }
+
+  private carregarMaquina(stop: RotaStop): Promise<Maquina> {
+    const fallback: Maquina = {
+      id: stop.maquinaId,
+      tag: stop.tag,
+      nome: stop.nome,
+      setor: '',
+      tecnicas: stop.tecnicas,
+    };
+    return new Promise((resolve) => {
+      this.firebase.getMaquina().subscribe({
+        next: (lista) => resolve((lista ?? []).find((m) => m.id === stop.maquinaId) ?? fallback),
+        error: () => resolve(fallback),
+      });
+    });
+  }
+
+  private julgar(anomalias: string[]): 'normal' | 'atencao' | 'critico' {
+    if (!anomalias.length) return 'normal';
+    if (anomalias.length >= 2) return 'critico';
+    return 'atencao';
   }
 }

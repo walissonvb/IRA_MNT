@@ -1,282 +1,130 @@
 <ion-card class="machine-card">
-
   <ion-card-header>
-
     <ion-card-title>
-
       <div class="titulo-card">
-
         <div>
-
           <strong>{{ maquina.nome }}</strong>
-
-          <br>
-
+          <br />
           <small>{{ maquina.tag }}</small>
-
         </div>
-
         @if (maquina.status) {
-
-          <ion-badge
-            [color]="getStatusColor(maquina.status)">
-
+          <ion-badge [color]="getStatusColor(maquina.status)">
             {{ maquina.status | uppercase }}
-
           </ion-badge>
-
         }
-
       </div>
-
     </ion-card-title>
-
   </ion-card-header>
 
-  <div class="ion-padding">
-
-    <div class="field-box">
-
-      <strong>Setor</strong>
-
-      <p>{{ maquina.setor }}</p>
-
-    </div>
-
-    <div class="field-box">
-
-      <strong>Local</strong>
-
-      <p>{{ maquina.local || 'Não informado' }}</p>
-
-    </div>
-
-    @if (modo === 'consulta') {
-
-      <ion-grid>
-
-        <ion-row>
-
-          <ion-col size="6">
-
-            <small>Temperatura</small>
-
-            <p>
-              {{ maquina.temperatura ?? '—' }} °C
-            </p>
-
-          </ion-col>
-
-          <ion-col size="6">
-
-            <small>Vibração</small>
-
-            <p>
-              {{ maquina.vibracaoGlobal ?? '—' }} mm/s
-            </p>
-
-          </ion-col>
-
-          <ion-col size="6">
-
-            <small>Saúde</small>
-
-            <p>
-              {{ maquina.indiceSaude ?? '—' }}%
-            </p>
-
-          </ion-col>
-
-          <ion-col size="6">
-
-            <small>Lubrificação</small>
-
-            <p>
-              {{ maquina.lubrificacao || '—' }}
-            </p>
-
-          </ion-col>
-
-        </ion-row>
-
-      </ion-grid>
-
-      @if (maquina.pendencias?.length) {
-
-        <div class="chips-container">
-
-          @for (
-            p of maquina.pendencias;
-            track $index
-          ) {
-
-            <ion-chip
-              color="danger"
-              outline>
-
-              {{ p }}
-
-            </ion-chip>
-
-          }
-
-        </div>
-
-      }
-
-    }
-
-@if (modo === 'selecao') {
-
-  <ion-card>
-
-    <ion-card-header>
-
-      <ion-card-title>
-
-        {{ maquina.nome }}
-
-      </ion-card-title>
-
-    </ion-card-header>
-
-    <div class="ion-padding">
-
-      <p>
-
-        <strong>TAG:</strong>
-
-        {{ maquina.tag }}
-
-      </p>
-
-      <p>
-
-        <strong>Local:</strong>
-
-        {{ maquina.local || 'Não informado' }}
-
-      </p>
-
-
-
-    </div>
-
-  </ion-card>
-
-}
-
-    @if (modo === 'execucao') {
-
-      <div class="field-box">
-
-        <strong>Técnicas da Rota</strong>
-
-      </div>
-
-      @if (tecnicas.length > 0) {
-
-        <div class="chips-container">
-
-          @for (
-            t of tecnicas;
-            track t.id
-          ) {
-
-            <ion-chip>
-
-              {{ t.nome }}
-
-            </ion-chip>
-
-          }
-
-        </div>
-
-      } @else {
-
-        <p>
-          Nenhuma técnica vinculada.
-        </p>
-
-      }
-
-      <div class="field-box">
-
-        <strong>Última medição</strong>
-
-        @if (maquina.ultimaMedicao) {
-
-          <p>
-            {{ maquina.ultimaMedicao | date:'dd/MM/yyyy HH:mm' }}
-          </p>
-
-        } @else {
-
-          <p>Sem registro</p>
-
-        }
-
-      </div>
-
-      <div class="field-box">
-
-        <strong>Próxima manutenção</strong>
-
-        @if (maquina.proximaManutencao) {
-
-          <p
-            [class.text-danger]="
-              isOverdue(maquina.proximaManutencao)
-            ">
-
-            {{ maquina.proximaManutencao | date:'dd/MM/yyyy' }}
-
-          </p>
-
-        } @else {
-
-          <p>Sem agendamento</p>
-
-        }
-
-      </div>
-
-    }
-
-  </div>
-
   @if (modo === 'consulta') {
-
+    <div class="ion-padding">
+      <div class="field-box">
+        <strong>Setor</strong>
+        <p>{{ maquina.setor }}</p>
+      </div>
+      <div class="field-box">
+        <strong>Local</strong>
+        <p>{{ maquina.local || 'Não informado' }}</p>
+      </div>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="6">
+            <small>Temperatura</small>
+            <p>{{ maquina.temperatura ?? '—' }} °C</p>
+          </ion-col>
+          <ion-col size="6">
+            <small>Vibração</small>
+            <p>{{ maquina.vibracaoGlobal ?? '—' }} mm/s</p>
+          </ion-col>
+          <ion-col size="6">
+            <small>Saúde</small>
+            <p>{{ maquina.indiceSaude ?? '—' }}%</p>
+          </ion-col>
+          <ion-col size="6">
+            <small>Lubrificação</small>
+            <p>{{ maquina.lubrificacao || '—' }}</p>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+      @if (maquina.pendencias?.length) {
+        <div class="chips-container">
+          @for (p of maquina.pendencias; track $index) {
+            <ion-chip color="danger" outline>{{ p }}</ion-chip>
+          }
+        </div>
+      }
+    </div>
     <ion-row class="ion-padding">
-
       <ion-col>
-
-        <ion-button
-          expand="block"
-          (click)="editar.emit(maquina)">
-
-          Editar
-
-        </ion-button>
-
+        <ion-button expand="block" (click)="editar.emit(maquina)">Editar</ion-button>
       </ion-col>
-
       <ion-col>
-
-        <ion-button
-          expand="block"
-          color="danger"
-          (click)="excluir.emit(maquina.id)">
-
-          Excluir
-
-        </ion-button>
-
+        <ion-button expand="block" color="danger" (click)="excluir.emit(maquina.id)">Excluir</ion-button>
       </ion-col>
-
     </ion-row>
-
+  } @else {
+    <div class="ion-padding execucao">
+      @if (!linhas.length) {
+        <p class="hint">Nenhuma técnica nesta parada.</p>
+      }
+      @for (linha of linhas; track linha.chave) {
+        <section class="bloco-tecnica">
+          <div class="tec-topo">
+            <ion-icon [name]="linha.tecnica.icon"></ion-icon>
+            <div>
+              <strong>{{ linha.tecnica.nome }}</strong>
+              <small>
+                @if (linha.peca) {
+                  {{ linha.peca.nome }}
+                  @if (linha.ponto) { · {{ linha.ponto.nome }} }
+                } @else {
+                  máquina (sem peça vinculada)
+                }
+              </small>
+            </div>
+          </div>
+          <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
+          <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
+            <div class="col">
+              <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
+              <span>{{ dezena(linha.chave) }}</span>
+              <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
+            </div>
+            <div class="col">
+              <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
+              <span>{{ unidade(linha.chave) }}</span>
+              <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
+            </div>
+            <span class="virgula">,</span>
+            <div class="col">
+              <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
+              <span>{{ decimal(linha.chave) }}</span>
+              <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
+            </div>
+            <small class="un">{{ linha.tecnica.unidade || '' }}</small>
+          </div>
+          @if (linha.tecnica.descricao?.length) {
+            <div class="checks">
+              @for (item of linha.tecnica.descricao; track item) {
+                <label class="check-linha">
+                  <input type="checkbox" [checked]="marcada(linha.chave, item)" (change)="toggleAnomalia(linha.chave, item)" />
+                  <span>{{ item }}</span>
+                </label>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+    <ion-row class="ion-padding">
+      <ion-col>
+        <ion-button expand="block" fill="outline" (click)="voltar.emit()">Voltar</ion-button>
+      </ion-col>
+      <ion-col>
+        <ion-button expand="block" [disabled]="salvando" (click)="confirmarColeta()">
+          {{ salvando ? 'Salvando…' : 'Salvar' }}
+        </ion-button>
+      </ion-col>
+    </ion-row>
   }
-
 </ion-card>

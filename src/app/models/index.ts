@@ -187,6 +187,8 @@ export interface Equipe {
 export interface RotaStop {
   maquinaId: string;
 
+  setor: string,
+
   tag: string;
 
   nome: string;
