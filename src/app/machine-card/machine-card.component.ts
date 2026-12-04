@@ -155,4 +155,16 @@ export class MachineCardComponent {
   private mesmo(idOuNome: string, tecnica: TecnicaPreditiva): boolean {
     return idOuNome === tecnica.id || idOuNome === tecnica.nome;
   }
+  quantitativa(t: TecnicaPreditiva): boolean {
+  const campo = Array.isArray(t.campoPrincipal)
+    ? t.campoPrincipal.join(' ')
+    : String(t.campoPrincipal ?? '');
+
+  const texto = `${t.nome} ${campo}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  return /termograf|temperatura|vibrac|oleo|nivel/.test(texto);
+}
 }

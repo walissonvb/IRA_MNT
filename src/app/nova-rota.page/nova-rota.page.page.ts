@@ -299,51 +299,128 @@ export class NovaRotaPagePage implements OnInit {
   // Salvar
   // --------------------------------------------------
 
-  async salvar(): Promise<void> {
-    if (!this.podeAvancar() || this.salvando) return;
+async salvar(): Promise<void> {
+  if (!this.podeAvancar() || this.salvando) {
+    console.warn('[SALVAR] Operação cancelada', {
+      podeAvancar: this.podeAvancar(),
+      salvando: this.salvando,
+    });
+    return;
+  }
 
-    this.salvando = true;
-    this.erro = '';
-    this.cdr.detectChanges();
+  this.salvando = true;
+  this.erro = '';
+  this.cdr.detectChanges();
 
-    try {
-      const stops: RotaStop[] = this.ordem.map((m, index) => {
-        const tecnicasDaMaquina =
-          this.tecnicasPorMaquina[m.id] ?? [...this.selecionadas];
+  try {
+    console.log('=================================');
+    console.log('[SALVAR] INICIANDO SALVAMENTO');
+    console.log('=================================');
 
-        const detalhes = this.detalhesPorMaquina[m.id] ?? [];
+    console.log('[SALVAR] Nome da rota:', this.nomeRota);
+    console.log('[SALVAR] Técnicas selecionadas:', [...this.selecionadas]);
+    console.log('[SALVAR] Ordem:', this.ordem);
 
-        return {
-          maquinaId: m.id,
-          tag: m.tag,
-          nome: m.nome,
-          setor: m.setor,
-          ordem: index + 1,
-          concluido: false,
-          tecnicas: tecnicasDaMaquina,
-          tecnicasDetalhadas: detalhes.length ? detalhes : undefined,
-        };
-      });
+    const stops: RotaStop[] = this.ordem.map((m, index) => {
+      console.log(`[STOP ${index + 1}] Máquina recebida`, m);
 
-      const payload: Partial<Rota> = {
-        nome: this.nomeRota.trim(),
-        tecnicas: [...this.selecionadas],
-        status: 'planejada',
-        stops,
+      const tecnicasDaMaquina =
+        this.tecnicasPorMaquina[m.id] ?? [...this.selecionadas];
+
+      const detalhes =
+        this.detalhesPorMaquina[m.id] ?? [];
+
+      const stop: any = {
+        maquinaId: m.id ?? null,
+        tag: m.tag ?? null,
+        nome: m.nome ?? null,
+        setor: m.setor ?? null,
+        ordem: index + 1,
+        concluido: false,
+        tecnicas: tecnicasDaMaquina,
       };
 
-      const rotaId = await this.firebaseService.salvarRota(payload);
+      // Só adiciona se existir
+      if (detalhes.length > 0) {
+        stop.tecnicasDetalhadas = detalhes;
+      }
 
-      await this.router.navigate(['/execucao'], {
-        queryParams: { id: rotaId },
-      });
-    } catch (err) {
-      console.error('[SALVAR ROTA]', err);
-      this.erro =
-        err instanceof Error ? err.message : 'Erro ao salvar a rota.';
-    } finally {
-      this.salvando = false;
-      this.cdr.detectChanges();
-    }
+      console.log(`[STOP ${index + 1}] Objeto gerado`, stop);
+
+      return stop;
+    });
+
+    const payload: Partial<Rota> = {
+      nome: this.nomeRota.trim(),
+      tecnicas: [...this.selecionadas],
+      status: 'planejada',
+      stops,
+    };
+
+    console.log('=================================');
+    console.log('[SALVAR] PAYLOAD FINAL');
+    console.log(payload);
+    console.log(
+      '[SALVAR] PAYLOAD JSON',
+      JSON.stringify(payload, null, 2)
+    );
+    console.log('=================================');
+
+    // Procura undefined recursivamente
+    const verificarUndefined = (
+      obj: any,
+      caminho = 'payload'
+    ) => {
+      if (obj === undefined) {
+        console.error(
+          '[ERRO] Undefined encontrado em:',
+          caminho
+        );
+        return;
+      }
+
+      if (Array.isArray(obj)) {
+        obj.forEach((item, index) => {
+          verificarUndefined(
+            item,
+            `${caminho}[${index}]`
+          );
+        });
+        return;
+      }
+
+      if (obj && typeof obj === 'object') {
+        Object.keys(obj).forEach((key) => {
+          verificarUndefined(
+            obj[key],
+            `${caminho}.${key}`
+          );
+        });
+      }
+    };
+
+    verificarUndefined(payload);
+
+    const rotaId =
+      await this.firebaseService.salvarRota(payload);
+
+    console.log('[SALVAR] ROTA SALVA COM SUCESSO');
+    console.log('[SALVAR] ID:', rotaId);
+
+    await this.router.navigate(['/execucao.page'], {
+      queryParams: {
+        id: rotaId,
+      },
+    });
+  } catch (err) {
+    console.error('[SALVAR] ERRO COMPLETO:', err);
+
+    this.erro =
+      err instanceof Error
+        ? err.message
+        : 'Erro ao salvar a rota.';
+  } finally {
+    this.salvando = false;
+    this.cdr.detectChanges();
   }
-}
+}}

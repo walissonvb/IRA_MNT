@@ -83,28 +83,29 @@
               </small>
             </div>
           </div>
-          <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
-          <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
-            <div class="col">
-              <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
-              <span>{{ dezena(linha.chave) }}</span>
-              <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
-            </div>
-            <div class="col">
-              <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
-              <span>{{ unidade(linha.chave) }}</span>
-              <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
-            </div>
-            <span class="virgula">,</span>
-            <div class="col">
-              <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
-              <span>{{ decimal(linha.chave) }}</span>
-              <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
-            </div>
-            <small class="un">{{ linha.tecnica.unidade || '' }}</small>
-          </div>
           @if (linha.tecnica.descricao?.length) {
-            <div class="checks">
+@if (quantitativa(linha.tecnica)) {
+  <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
+  <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
+    <div class="col">
+      <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
+      <span>{{ dezena(linha.chave) }}</span>
+      <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
+    </div>
+    <div class="col">
+      <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
+      <span>{{ unidade(linha.chave) }}</span>
+      <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
+    </div>
+    <span class="virgula">,</span>
+    <div class="col">
+      <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
+      <span>{{ decimal(linha.chave) }}</span>
+      <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
+    </div>
+    <small class="un">{{ linha.tecnica.unidade || '' }}</small>
+  </div>
+}            <div class="checks">
               @for (item of linha.tecnica.descricao; track item) {
                 <label class="check-linha">
                   <input type="checkbox" [checked]="marcada(linha.chave, item)" (change)="toggleAnomalia(linha.chave, item)" />
