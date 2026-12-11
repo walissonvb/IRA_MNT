@@ -6,7 +6,8 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { UpperCasePipe } from '@angular/common';
+import { addIcons } from 'ionicons';
+import { chevronUpOutline, chevronDownOutline } from 'ionicons/icons'
 import {
   IonIcon,
   IonCard,
@@ -24,12 +25,14 @@ import {
   Maquina,
   TecnicaPreditiva, Peca, PontoColeta
 } from '../models';
+
 export interface LinhaExecucao {
   chave: string;
   tecnica: TecnicaPreditiva;
   peca?: Peca;
   ponto?: PontoColeta;
 }
+
 @Component({
   selector: 'app-machine-card',
   standalone: true,
@@ -49,6 +52,7 @@ export interface LinhaExecucao {
     IonButton
   ]
 })
+
 export class MachineCardComponent {
   @Input({ required: true }) maquina!: Maquina;
   @Input() modo: 'consulta' | 'execucao' = 'consulta';
@@ -64,41 +68,70 @@ export class MachineCardComponent {
   @Output() voltar = new EventEmitter<void>();
   @Output() confirmar = new EventEmitter<LinhaExecucao[]>();
 
-  get linhas(): LinhaExecucao[] {
-    const tecnicas = this.tecnicas ?? [];
-    const pecas = this.maquina?.pecas ?? [];
-    const linhas: LinhaExecucao[] = [];
-    const cobertas = new Set<string>();
+  pecaAberta: string | null = null;
 
-    for (const peca of pecas) {
-      for (const tecnica of tecnicas) {
-        const pontos = (peca.pontos ?? []).filter((p) =>
-          (p.tecnicaIds ?? []).some((id) => this.mesmo(id, tecnica)),
-        );
-        if (pontos.length) {
-          for (const ponto of pontos) {
-            linhas.push({
-              chave: `${peca.id}|${ponto.id}|${tecnica.id}`,
-              tecnica, peca, ponto,
-            });
-            cobertas.add(tecnica.id);
-          }
-          continue;
+  constructor() {
+    addIcons({ chevronUpOutline, chevronDownOutline });
+  }
+  get pecasDaMaquina(): Peca[] {
+    if (this.maquina?.ativa === false) return [];
+    return this.maquina?.pecas ?? [];
+  }
+
+  linhasDaPeca(peca: Peca): LinhaExecucao[] {
+    const linhas: LinhaExecucao[] = [];
+
+    for (const tecnica of this.tecnicas ?? []) {
+      const pontos = (peca.pontos ?? []).filter((p) =>
+        (p.tecnicaIds ?? []).some((id) => this.mesmo(id, tecnica)),
+      );
+
+      if (pontos.length) {
+        for (const ponto of pontos) {
+          linhas.push({
+            chave: `${peca.id}|${ponto.id}|${tecnica.id}`,
+            tecnica,
+            peca,
+            ponto,
+          });
         }
-        const inspeciona = (peca.inspecao ?? []).some((id) => this.mesmo(id, tecnica));
-        if (inspeciona) {
-          linhas.push({ chave: `${peca.id}|${tecnica.id}`, tecnica, peca });
-          cobertas.add(tecnica.id);
-        }
+        continue;
+      }
+
+      const marcada = (peca.inspecao ?? []).some((id) => this.mesmo(id, tecnica));
+      if (marcada) {
+        linhas.push({
+          chave: `${peca.id}|${tecnica.id}`,
+          tecnica,
+          peca,
+        });
       }
     }
 
-    for (const tecnica of tecnicas) {
-      if (!cobertas.has(tecnica.id)) linhas.push({ chave: tecnica.id, tecnica });
-    }
     return linhas;
   }
 
+   get linhasMaquina(): LinhaExecucao[] {
+  if (this.pecasDaMaquina.length) {
+    return this.pecasDaMaquina.flatMap(
+      (peca) => this.linhasDaPeca(peca)
+    );
+  }
+
+  return this.linhasMaquina;
+}
+
+
+ get linhas(): LinhaExecucao[] {
+  if (this.pecasDaMaquina.length) {
+    return this.pecasDaMaquina.flatMap(
+      (peca) => this.linhasDaPeca(peca)
+    );
+  }
+
+  return this.linhas;
+}
+  
   getStatusColor(status?: string): string {
     if (status === 'critico') return 'danger';
     if (status === 'atencao') return 'warning';
@@ -145,7 +178,10 @@ export class MachineCardComponent {
   }
 
   confirmarColeta(): void {
-    this.confirmar.emit(this.linhas);
+    const linhas = this.pecasDaMaquina.length
+      ? this.pecasDaMaquina.flatMap((peca) => this.linhasDaPeca(peca))
+      : this.linhas;
+    this.confirmar.emit(linhas);
   }
 
   private inteiro(chave: string): number {
@@ -156,15 +192,18 @@ export class MachineCardComponent {
     return idOuNome === tecnica.id || idOuNome === tecnica.nome;
   }
   quantitativa(t: TecnicaPreditiva): boolean {
-  const campo = Array.isArray(t.campoPrincipal)
-    ? t.campoPrincipal.join(' ')
-    : String(t.campoPrincipal ?? '');
+    const campo = Array.isArray(t.campoPrincipal)
+      ? t.campoPrincipal.join(' ')
+      : String(t.campoPrincipal ?? '');
 
-  const texto = `${t.nome} ${campo}`
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    const texto = `${t.nome} ${campo}`
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
 
-  return /termograf|temperatura|vibrac|oleo|nivel/.test(texto);
-}
+    return /termograf|temperatura|vibrac|oleo|nivel/.test(texto);
+  }
+  togglePeca(id: string): void {
+    this.pecaAberta = this.pecaAberta === id ? null : id;
+  }
 }

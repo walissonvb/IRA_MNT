@@ -137,7 +137,7 @@ export class ArvorePage implements OnInit {
 
   form = this.fb.nonNullable.group({
     maquina: ['', Validators.required],
-    tipoLubrificante: ['', Validators.required],
+    tipoLubrificante: [''],
     lubrificacao: [false],
     tipo: ['', Validators.required],
     nome: ['', [this.obrigatorio(2, 60), this.nomeUnico]],
@@ -365,7 +365,10 @@ async enviando(): Promise<void> {
     qtdMinima: 0,
     qtdAtual: 1,
     unidade: 'un',
-    tipoLubrificante: valor.tipoLubrificante,
+ tipoLubrificante:
+    valor.lubrificacao
+      ? valor.tipoLubrificante.trim()
+      : 'Não aplicado',
     lubrificacao: valor.lubrificacao,
     tipo: valor.tipo,
     arvore: valor.arvore,
@@ -406,6 +409,7 @@ async enviando(): Promise<void> {
     console.log('✅ SALVO COM SUCESSO');
 
     this.showForm = true;
+    this.cdr.detectChanges();
     this.tentou = false;
 
   } catch (err) {

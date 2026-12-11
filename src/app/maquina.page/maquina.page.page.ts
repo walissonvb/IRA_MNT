@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import {
   IonContent,
   IonIcon,
@@ -75,6 +75,7 @@ export class MaquinaPagePage implements OnInit {
   stats: StatCard[] = [];
   cadastroMaquina = false;
 
+  private cdr = inject(ChangeDetectorRef);
   private firebaseService = inject(FirebaseService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
@@ -152,6 +153,7 @@ export class MaquinaPagePage implements OnInit {
       ];
 
       this.statsCarregados = true;
+      this.cdr.detectChanges();
 
     } catch (erro) {
 

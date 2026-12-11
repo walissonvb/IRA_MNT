@@ -67,56 +67,134 @@
       @if (!linhas.length) {
         <p class="hint">Nenhuma técnica nesta parada.</p>
       }
-      @for (linha of linhas; track linha.chave) {
-        <section class="bloco-tecnica">
-          <div class="tec-topo">
-            <ion-icon [name]="linha.tecnica.icon"></ion-icon>
-            <div>
-              <strong>{{ linha.tecnica.nome }}</strong>
-              <small>
-                @if (linha.peca) {
-                  {{ linha.peca.nome }}
-                  @if (linha.ponto) { · {{ linha.ponto.nome }} }
-                } @else {
-                  máquina (sem peça vinculada)
-                }
-              </small>
+@if (pecasDaMaquina.length) {
+  <ul class="lista">
+    @for (peca of pecasDaMaquina; track peca.id) {
+      <li>
+        <button
+          type="button"
+          class="cartao"
+          [class.selecionado]="pecaAberta === peca.id"
+          (click)="togglePeca(peca.id)">
+          <div class="cartao-topo">
+            <div class="cartao-texto">
+              <strong>{{ peca.nome }}</strong>
+              <small>{{ peca.codigo }} · {{ peca.tipo }}</small>
             </div>
+            <ion-icon [name]="pecaAberta === peca.id ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
           </div>
-          @if (linha.tecnica.descricao?.length) {
-@if (quantitativa(linha.tecnica)) {
-  <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
-  <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
-    <div class="col">
-      <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
-      <span>{{ dezena(linha.chave) }}</span>
-      <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
-    </div>
-    <div class="col">
-      <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
-      <span>{{ unidade(linha.chave) }}</span>
-      <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
-    </div>
-    <span class="virgula">,</span>
-    <div class="col">
-      <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
-      <span>{{ decimal(linha.chave) }}</span>
-      <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
-    </div>
-    <small class="un">{{ linha.tecnica.unidade || '' }}</small>
-  </div>
-}            <div class="checks">
-              @for (item of linha.tecnica.descricao; track item) {
-                <label class="check-linha">
-                  <input type="checkbox" [checked]="marcada(linha.chave, item)" (change)="toggleAnomalia(linha.chave, item)" />
-                  <span>{{ item }}</span>
-                </label>
+        </button>
+
+        @if (pecaAberta === peca.id) {
+          <section class="bloco-tecnica">
+            @if (!linhasDaPeca(peca).length) {
+              <p class="hint">Nenhuma técnica desta rota nesta peça.</p>
+            }
+
+            @for (linha of linhasDaPeca(peca); track linha.chave) {
+              <div class="tec-topo">
+                <ion-icon [name]="linha.tecnica.icon"></ion-icon>
+                <div>
+                  <strong>{{ linha.tecnica.nome }}</strong>
+                  @if (linha.ponto) {
+                    <small>{{ linha.ponto.nome }}</small>
+                  }
+                </div>
+              </div>
+
+              @if (quantitativa(linha.tecnica)) {
+                <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
+                <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
+                  <div class="col">
+                    <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
+                    <span>{{ dezena(linha.chave) }}</span>
+                    <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
+                  </div>
+                  <div class="col">
+                    <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
+                    <span>{{ unidade(linha.chave) }}</span>
+                    <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
+                  </div>
+                  <span class="virgula">,</span>
+                  <div class="col">
+                    <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
+                    <span>{{ decimal(linha.chave) }}</span>
+                    <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
+                  </div>
+                  <small class="un">{{ linha.tecnica.unidade || '' }}</small>
+                </div>
               }
-            </div>
-          }
-        </section>
+
+              @if (linha.tecnica.descricao?.length) {
+                <div class="checks">
+                  @for (item of linha.tecnica.descricao; track item) {
+                    <label class="check-linha">
+                      <input
+                        type="checkbox"
+                        [checked]="marcada(linha.chave, item)"
+                        (change)="toggleAnomalia(linha.chave, item)" />
+                      <span>{{ item }}</span>
+                    </label>
+                  }
+                </div>
+              }
+            }
+          </section>
+        }
+      </li>
+    }
+  </ul>
+  
+} @else {
+  @for (linha of linhasMaquina; track linha.chave) {
+    <section class="bloco-tecnica">
+      <div class="tec-topo">
+        <ion-icon [name]="linha.tecnica.icon"></ion-icon>
+        <div>
+          <strong>{{ linha.tecnica.nome }}</strong>
+          <small>{{ maquina.nome }}</small>
+        </div>
+      </div>
+
+      @if (quantitativa(linha.tecnica)) {
+        <p class="campo-nome">{{ campo(linha.tecnica) }}</p>
+        <div class="roleta" [attr.aria-label]="linha.tecnica.nome">
+          <div class="col">
+            <button type="button" (click)="ajustar(linha.chave, 10)">+</button>
+            <span>{{ dezena(linha.chave) }}</span>
+            <button type="button" (click)="ajustar(linha.chave, -10)">−</button>
+          </div>
+          <div class="col">
+            <button type="button" (click)="ajustar(linha.chave, 1)">+</button>
+            <span>{{ unidade(linha.chave) }}</span>
+            <button type="button" (click)="ajustar(linha.chave, -1)">−</button>
+          </div>
+          <span class="virgula">,</span>
+          <div class="col">
+            <button type="button" (click)="ajustar(linha.chave, 0.1)">+</button>
+            <span>{{ decimal(linha.chave) }}</span>
+            <button type="button" (click)="ajustar(linha.chave, -0.1)">−</button>
+          </div>
+          <small class="un">{{ linha.tecnica.unidade || '' }}</small>
+        </div>
       }
-    </div>
+
+      @if (linha.tecnica.descricao?.length) {
+        <div class="checks">
+          @for (item of linha.tecnica.descricao; track item) {
+            <label class="check-linha">
+              <input
+                type="checkbox"
+                [checked]="marcada(linha.chave, item)"
+                (change)="toggleAnomalia(linha.chave, item)" />
+              <span>{{ item }}</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+  }
+}    </div>
     <ion-row class="ion-padding">
       <ion-col>
         <ion-button expand="block" fill="outline" (click)="voltar.emit()">Voltar</ion-button>

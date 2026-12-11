@@ -3,7 +3,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonContent, IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, playOutline, documentTextOutline } from 'ionicons/icons';
-import { addDoc, collection, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { AppHeaderComponent } from '../app-header/app-header.component';
 import { MachineCardComponent, LinhaExecucao } from '../machine-card/machine-card.component';
 import { FirebaseService } from '../services/firebase.service';
@@ -67,6 +66,8 @@ export class ExecucaoPagePage implements OnInit {
     try {
       this.rota = await this.firebase.getRota(id);
       if (!this.rota) this.erro = 'Rota não encontrada.';
+      this.cdr.detectChanges();
+
     } catch (e) {
       console.error('[EXECUCAO]', e);
       this.erro = 'Erro ao carregar rota';
